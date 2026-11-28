@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>I Love You Mwahhh</title>
+  <title>For You</title>
   <style>
     * {
       margin: 0;
@@ -26,16 +26,77 @@
       top: 0;
       left: 0;
       z-index: 1;
+      pointer-events: none;
     }
 
-    .heart-container {
+    /* Button bago ma-reveal */
+    .reveal-btn {
+      position: relative;
+      z-index: 5;
+      padding: 15px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff4d79 0%, #c9184a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(255, 77, 121, 0.55);
+      transition: transform 0.25s ease, opacity 0.35s ease, box-shadow 0.25s ease;
+      animation: pulseBtn 1.8s infinite ease-in-out;
+    }
+
+    .reveal-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 35px rgba(255, 77, 121, 0.85);
+    }
+
+    .reveal-btn:active {
+      transform: scale(0.96);
+    }
+
+    .reveal-btn.hidden {
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.04);
+      }
+    }
+
+    /* Puso at text (nakatago muna hanggang mapindot) */
+    .heart-stage {
       position: relative;
       z-index: 2;
       display: flex;
       justify-content: center;
       align-items: center;
+      opacity: 0;
+      transform: scale(0.35);
+      pointer-events: none;
+      transition: opacity 0.6s ease 0.15s, transform 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) 0.15s;
+    }
+
+    .heart-stage.show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .heart-container {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       animation: heartbeat 1.2s infinite ease-in-out;
-      filter: drop-shadow(0 0 25px rgba(255, 42, 109, 0.8));
+      filter: drop-shadow(0 0 25px rgba(255, 42, 109, 0.85));
     }
 
     .heart {
@@ -112,14 +173,22 @@
 
   <canvas id="bgCanvas"></canvas>
 
-  <div class="heart-container">
-    <div class="heart"></div>
-    <div class="love-text">I LOVE YOU<br>MWAHHH</div>
+  <button id="revealBtn" class="reveal-btn" type="button">
+    pindutin mo baby 
+  </button>
+
+  <div id="heartStage" class="heart-stage">
+    <div class="heart-container">
+      <div class="heart"></div>
+      <div class="love-text">I LOVE YOU SO MUCH SAMANTHA GOMEZ!<br>MWAHHH</div>
+    </div>
   </div>
 
   <script>
     const canvas = document.getElementById("bgCanvas");
     const ctx = canvas.getContext("2d");
+    const revealBtn = document.getElementById("revealBtn");
+    const heartStage = document.getElementById("heartStage");
 
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -130,32 +199,54 @@
     });
 
     const floatingHearts = [];
-    const colors = ["#ff4d79", "#ff758f", "#ff8fa3", "#ffb3c1", "#c9184a"];
+    const colors = ["#ff4d79", "#ff758f", "#ff8fa3", "#ffb3c1", "#ff2a6d", "#c9184a"];
+    let isRevealed = false;
 
     class MiniHeart {
-      constructor() {
-        this.reset();
+      constructor(burst = false) {
+        this.reset(burst);
       }
 
-      reset() {
-        this.x = Math.random() * canvas.width;
-        this.y = canvas.height + Math.random() * 100;
-        this.size = Math.random() * 12 + 6;
-        this.speedY = Math.random() * 1.5 + 0.6;
-        this.speedX = (Math.random() - 0.5) * 0.8;
-        this.opacity = Math.random() * 0.6 + 0.3;
+      reset(burst = false) {
+        this.isBurst = burst;
+        if (burst) {
+          this.x = canvas.width / 2 + (Math.random() - 0.5) * 90;
+          this.y = canvas.height / 2 + (Math.random() - 0.5) * 90;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 7.5 + 2.5;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed - 2;
+          this.size = Math.random() * 18 + 8;
+          this.opacity = 1;
+          this.life = 1;
+        } else {
+          this.x = Math.random() * canvas.width;
+          this.y = canvas.height + Math.random() * 100;
+          this.size = Math.random() * 13 + 6;
+          this.vy = -(Math.random() * 1.8 + 0.8);
+          this.vx = (Math.random() - 0.5) * 1.1;
+          this.opacity = Math.random() * 0.65 + 0.3;
+          this.life = 1;
+        }
         this.color = colors[Math.floor(Math.random() * colors.length)];
       }
 
       update() {
-        this.y -= this.speedY;
-        this.x += this.speedX;
-        if (this.y < -30) {
-          this.reset();
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.isBurst) {
+          this.vx *= 0.985;
+          this.vy += 0.045;
+          this.life -= 0.011;
+          this.opacity = Math.max(0, this.life);
+        } else if (this.y < -30) {
+          this.reset(false);
         }
       }
 
       draw() {
+        if (this.opacity <= 0) return;
         ctx.save();
         ctx.translate(this.x, this.y);
         ctx.globalAlpha = this.opacity;
@@ -174,18 +265,44 @@
       }
     }
 
+    // Background floating hearts
     for (let i = 0; i < 45; i++) {
-      const h = new MiniHeart();
+      const h = new MiniHeart(false);
       h.y = Math.random() * canvas.height;
       floatingHearts.push(h);
     }
 
+    revealBtn.addEventListener("click", () => {
+      if (isRevealed) return;
+      isRevealed = true;
+
+      // Sobrang daming burst hearts pagkapindot
+      for (let i = 0; i < 130; i++) {
+        floatingHearts.push(new MiniHeart(true));
+      }
+
+      // Dagdag pa ng continuous background hearts
+      for (let i = 0; i < 35; i++) {
+        floatingHearts.push(new MiniHeart(false));
+      }
+
+      revealBtn.classList.add("hidden");
+      setTimeout(() => {
+        revealBtn.style.display = "none";
+        heartStage.classList.add("show");
+      }, 320);
+    });
+
     function animate() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      floatingHearts.forEach((heart) => {
+      for (let i = floatingHearts.length - 1; i >= 0; i--) {
+        const heart = floatingHearts[i];
         heart.update();
         heart.draw();
-      });
+        if (heart.isBurst && heart.life <= 0) {
+          floatingHearts.splice(i, 1);
+        }
+      }
       requestAnimationFrame(animate);
     }
 
